@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Öğün Takip - İletişim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">Öğün Takip</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Ana Sayfa</a></li>
+      <li><a href="ogunler.html">Öğünler</a></li>
+      <li><a href="iletisim.html" class="active">İletişim</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>İletişim</h1>
+      <p>Öneri, geri bildirim veya soruların için formu doldurabilirsin.</p>
+    </div>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>Mesaj Gönder</h2>
+        <form id="contact-form">
+          <div class="form-group">
+            <label for="contact-name">Ad Soyad</label>
+            <input type="text" id="contact-name" placeholder="Adın ve soyadın" required>
+          </div>
+          <div class="form-group">
+            <label for="contact-email">E-posta</label>
+            <input type="email" id="contact-email" placeholder="ornek@mail.com" required>
+          </div>
+          <div class="form-group">
+            <label for="contact-message">Mesajın</label>
+            <textarea id="contact-message" rows="4" placeholder="Mesajını yaz..." required></textarea>
+          </div>
+          <button type="submit" class="btn">Gönder</button>
+        </form>
+        <p id="contact-status" style="margin-top: 12px; color: #38bdf8;"></p>
+      </div>
+
+      <div class="card">
+        <h2>Proje Bilgisi</h2>
+        <p style="color: #cbd5e1; margin-bottom: 10px;">
+          Bu uygulama öğün ve günlük kalori hedefi takibi için hazırlanmış çok sayfalı web projesidir.
+        </p>
+        <p style="color: #94a3b8; font-size: 0.9rem;">
+          Veriler tarayıcı üzerinde <strong>localStorage</strong> ile saklanır.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const contactForm = document.getElementById("contact-form");
+      const statusEl = document.getElementById("contact-status");
+      if (!contactForm || !statusEl) return;
+
+      contactForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        statusEl.textContent = "Mesajın alındı.";
+        contactForm.reset();
+      });
+    });
+  </script>
+</body>
+</html>

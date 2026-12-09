@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Öğün Takip - Ana Sayfa</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">Öğün Takip</a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Ana Sayfa</a></li>
+      <li><a href="ogunler.html">Öğünler</a></li>
+      <li><a href="iletisim.html">İletişim</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Günlük Öğün ve Kalori Takibi</h1>
+      <p>Günlük öğünlerini ve kalorilerini tek ekranda takip edebileceğin kişisel planlayıcı.</p>
+    </div>
+
+    <section class="stats-grid">
+      <div class="card">
+        <div class="stat-label">Günlük Hedef</div>
+        <div class="stat-value" id="daily-goal">2400 kcal</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Alınan Kalori</div>
+        <div class="stat-value" id="consumed-calories">0 kcal</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Kalan Kalori</div>
+        <div class="stat-value" id="remaining-calories">2400 kcal</div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>Hızlı Öğün Ekle</h2>
+        <form id="quick-meal-form">
+          <div class="form-group">
+            <label for="meal-name">Öğün / Besin Adı</label>
+            <input type="text" id="meal-name" placeholder="Örn: Tavuklu pilav" required>
+          </div>
+          <div class="form-group">
+            <label for="meal-calories">Kalori (kcal)</label>
+            <input type="number" id="meal-calories" placeholder="Örn: 550" min="1" required>
+          </div>
+          <button type="submit" class="btn">Öğün Ekle</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Bugünkü Öğünler</h2>
+        <ul class="meal-list" id="meal-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const GOAL_KEY = "ogun_takip_daily_goal";
+    const MEALS_KEY = "ogun_takip_meals";
+    const DEFAULT_GOAL = 2400;
+    let editingId = null;
+
+    function getGoal() {
+      const saved = localStorage.getItem(GOAL_KEY);
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_GOAL;
+    }
+
+    function getMeals() {
+      const saved = localStorage.getItem(MEALS_KEY);
+      if (!saved) return [];
+      try {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setMeals(meals) {
+      localStorage.setItem(MEALS_KEY, JSON.stringify(meals));
+    }
+
+    function saveMealEdit(id, newName, newCalories) {
+      const trimmedName = String(newName || "").trim();
+      const calNum = Number(newCalories);
+      if (!trimmedName || !Number.isFinite(calNum) || calNum <= 0) return;
+
+      const updated = getMeals().map((m) =>
+        m.id === id ? { ...m, name: trimmedName, calories: calNum } : m
+      );
+      setMeals(updated);
+      editingId = null;
+      renderPage();
+    }
+
+    function deleteMeal(id) {
+      if (editingId === id) editingId = null;
+      const updated = getMeals().filter((m) => m.id !== id);
+      setMeals(updated);
+      renderPage();
+    }
+
+    function renderPage() {
+      const goal = getGoal();
+      const meals = getMeals();
+      const consumed = meals.reduce((total, m) => total + Number(m.calories || 0), 0);
+      const remaining = goal - consumed;
+
+      document.getElementById("daily-goal").textContent = `${goal} kcal`;
+      document.getElementById("consumed-calories").textContent = `${consumed} kcal`;
+      document.getElementById("remaining-calories").textContent = `${remaining} kcal`;
+
+      const listEl = document.getElementById("meal-list");
+      listEl.innerHTML = "";
+
+      if (meals.length === 0) {
+        const li = document.createElement("li");
+        li.className = "meal-item";
+        li.textContent = "Henüz kayıtlı öğün yok.";
+        listEl.appendChild(li);
+        return;
+      }
+
+      meals.forEach((meal) => {
+        const li = document.createElement("li");
+        li.className = "meal-item";
+
+        if (editingId === meal.id) {
+          const editWrap = document.createElement("div");
+          editWrap.style.display = "flex";
+          editWrap.style.flexWrap = "wrap";
+          editWrap.style.gap = "8px";
+          editWrap.style.width = "100%";
+
+          const nameEdit = document.createElement("input");
+          nameEdit.type = "text";
+          nameEdit.value = meal.name;
+          nameEdit.style.flex = "1";
+          nameEdit.style.minWidth = "120px";
+          nameEdit.style.padding = "8px 10px";
+          nameEdit.style.borderRadius = "8px";
+          nameEdit.style.border = "1px solid #334155";
+          nameEdit.style.background = "#0f172a";
+          nameEdit.style.color = "#f8fafc";
+
+          const calEdit = document.createElement("input");
+          calEdit.type = "number";
+          calEdit.min = "1";
+          calEdit.value = String(meal.calories);
+          calEdit.style.width = "100px";
+          calEdit.style.padding = "8px 10px";
+          calEdit.style.borderRadius = "8px";
+          calEdit.style.border = "1px solid #334155";
+          calEdit.style.background = "#0f172a";
+          calEdit.style.color = "#f8fafc";
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "btn";
+          saveBtn.textContent = "Kaydet";
+          saveBtn.addEventListener("click", () => saveMealEdit(meal.id, nameEdit.value, calEdit.value));
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn btn-danger";
+          cancelBtn.textContent = "İptal";
+          cancelBtn.addEventListener("click", () => {
+            editingId = null;
+            renderPage();
+          });
+
+          editWrap.appendChild(nameEdit);
+          editWrap.appendChild(calEdit);
+          editWrap.appendChild(saveBtn);
+          editWrap.appendChild(cancelBtn);
+          li.appendChild(editWrap);
+        } else {
+          const span = document.createElement("span");
+          span.textContent = `${meal.name} - ${meal.calories} kcal`;
+
+          const actions = document.createElement("div");
+          actions.style.display = "flex";
+          actions.style.gap = "8px";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn";
+          editBtn.textContent = "Düzenle";
+          editBtn.addEventListener("click", () => {
+            editingId = meal.id;
+            renderPage();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger";
+          delBtn.textContent = "Sil";
+          delBtn.addEventListener("click", () => deleteMeal(meal.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          li.appendChild(span);
+          li.appendChild(actions);
+        }
+
+        listEl.appendChild(li);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderPage();
+
+      const form = document.getElementById("quick-meal-form");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById("meal-name");
+        const calInput = document.getElementById("meal-calories");
+
+        const name = nameInput.value.trim();
+        const calories = Number(calInput.value);
+        if (!name || !Number.isFinite(calories) || calories <= 0) return;
+
+        const meals = getMeals();
+        meals.push({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          name,
+          calories
+        });
+        setMeals(meals);
+
+        nameInput.value = "";
+        calInput.value = "";
+        renderPage();
+      });
+    });
+  </script>
+</body>
+</html>

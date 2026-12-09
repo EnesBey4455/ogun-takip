@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Öğün Takip - Öğünler</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">Öğün Takip</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Ana Sayfa</a></li>
+      <li><a href="ogunler.html" class="active">Öğünler</a></li>
+      <li><a href="iletisim.html">İletişim</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Kayıtlı Öğünler ve Günlük Hedef</h1>
+      <p>Günlük kalori hedefini güncelleyebilir ve eklediğin tüm öğünleri yönetebilirsin.</p>
+    </div>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>Günlük Kalori Hedefi</h2>
+        <form id="goal-form">
+          <div class="form-group">
+            <label for="goal-input">Yeni Hedef (kcal)</label>
+            <input type="number" id="goal-input" min="500" max="10000" required>
+          </div>
+          <button type="submit" class="btn">Hedefi Kaydet</button>
+        </form>
+        <p id="goal-status" style="margin-top: 12px; color: #38bdf8;"></p>
+      </div>
+
+      <div class="card">
+        <h2>Tüm Öğünler</h2>
+        <ul class="meal-list" id="all-meal-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const GOAL_KEY = "ogun_takip_daily_goal";
+    const MEALS_KEY = "ogun_takip_meals";
+    const DEFAULT_GOAL = 2400;
+
+    function getGoal() {
+      const saved = localStorage.getItem(GOAL_KEY);
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_GOAL;
+    }
+
+    function setGoal(goal) {
+      localStorage.setItem(GOAL_KEY, String(goal));
+    }
+
+    function getMeals() {
+      const saved = localStorage.getItem(MEALS_KEY);
+      if (!saved) return [];
+      try {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setMeals(meals) {
+      localStorage.setItem(MEALS_KEY, JSON.stringify(meals));
+    }
+
+    function deleteMeal(id) {
+      const updated = getMeals().filter((m) => m.id !== id);
+      setMeals(updated);
+      renderMealsPage();
+    }
+
+    function renderMealsPage() {
+      const goalInput = document.getElementById("goal-input");
+      if (goalInput) {
+        goalInput.value = getGoal();
+      }
+
+      const listEl = document.getElementById("all-meal-list");
+      if (!listEl) return;
+
+      const meals = getMeals();
+      listEl.innerHTML = "";
+
+      if (meals.length === 0) {
+        const li = document.createElement("li");
+        li.className = "meal-item";
+        li.textContent = "Henüz kayıtlı öğün yok.";
+        listEl.appendChild(li);
+        return;
+      }
+
+      meals.forEach((meal) => {
+        const li = document.createElement("li");
+        li.className = "meal-item";
+
+        const span = document.createElement("span");
+        span.textContent = `${meal.name} - ${meal.calories} kcal`;
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger";
+        delBtn.textContent = "Sil";
+        delBtn.addEventListener("click", () => deleteMeal(meal.id));
+
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        listEl.appendChild(li);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderMealsPage();
+
+      const goalForm = document.getElementById("goal-form");
+      goalForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const goalInput = document.getElementById("goal-input");
+        const statusEl = document.getElementById("goal-status");
+        const newGoal = Number(goalInput.value);
+
+        if (!Number.isFinite(newGoal) || newGoal <= 0) return;
+
+        setGoal(newGoal);
+        renderMealsPage();
+        if (statusEl) {
+          statusEl.textContent = `Yeni günlük hedef ${newGoal} kcal olarak kaydedildi.`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
